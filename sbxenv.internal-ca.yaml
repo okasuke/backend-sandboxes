@@ -1,0 +1,5 @@
+# CA を使う環境だけで、sbxenv.yaml に重ねる。
+# kits/internal-ca/internal-ca.crt があると、scripts/setup-sandbox.sh が自動で重ねる。
+schemaVersion: "1"
+kits:
+  - ./kits/internal-ca

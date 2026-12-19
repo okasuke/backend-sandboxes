@@ -1,0 +1,16 @@
+# syntax=docker/sandbox-kit:3
+# CA を Sandbox に登録するキット。
+# このフォルダに internal-ca.crt（PEM 形式の証明書だけ。秘密鍵は置かない）を置いて使う。
+schemaVersion: "3"
+kind: mixin
+
+build: |
+  FROM scratch
+  COPY internal-ca.crt /usr/local/share/ca-certificates/team-internal-ca.crt
+
+capabilities:
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - command: update-ca-certificates
+          user: "0"

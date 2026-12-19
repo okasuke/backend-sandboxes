@@ -1,0 +1,4 @@
+node_modules
+dist
+# CAは各自が手元に置く
+kits/internal-ca/*.crt

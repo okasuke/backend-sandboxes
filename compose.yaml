@@ -1,0 +1,28 @@
+# compose.yaml（ローカル開発用。ECS のデプロイには使わない）
+#
+# 人間用の app コンテナ。
+# - Dockerfile の initialize ステージを使い、依存パッケージはコンテナの中で入れる
+# - 手元のソースを APP_HOME（/home/node/backend-api）に bind mount する
+# - 起動すると開発サーバー（tsx watch）が立ち上がり、保存するたびに再起動する
+#
+# AI は Docker Sandbox の中で、このファイルに compose.sandbox.yaml を重ねて使う
+services:
+  app:
+    build:
+      context: .
+      target: initialize
+    ports:
+      # http://localhost:8080 → コンテナの 3000（手元のPCからだけ）
+      - "127.0.0.1:8080:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+    volumes:
+      # 手元のソース（人間が編集する場所）
+      - .:/home/node/backend-api
+      # node_modules はコンテナ専用の volume に置き、手元の macOS 用のものと混ぜない
+      - app_node_modules:/home/node/backend-api/node_modules
+    command: sh -c "npm install && npm run dev"
+
+volumes:
+  app_node_modules:

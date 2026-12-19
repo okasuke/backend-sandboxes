@@ -1,0 +1,2 @@
+# Windows で取り出しても、Sandbox（Linux）で動くように改行を固定する
+*.sh text eol=lf

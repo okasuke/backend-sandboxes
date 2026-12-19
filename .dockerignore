@@ -1,0 +1,19 @@
+.git
+.gitignore
+.devcontainer
+node_modules
+dist
+.env
+.env.*
+*.md
+orca.yaml
+sbxenv*.yaml
+kits
+scripts
+compose*.yml
+compose*.yaml
+# 誤ってリポジトリに置いた鍵や証明書をビルドコンテキストに入れない
+**/*.pem
+**/*.key
+**/id_rsa*
+**/id_ed25519*

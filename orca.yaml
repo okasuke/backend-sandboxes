@@ -1,0 +1,13 @@
+# orca.yaml ― Orca で worktree を作ったときの動き
+#
+# 1つ目のタブはエージェント用に空けておく（Orca の画面から起動したエージェントがここに入る）。
+# 2つ目のタブで、その worktree の app を Node.js で直接起動する（build はしない）。URL はタブに表示される。
+defaultTabs:
+  - title: エージェント
+  - title: app
+    command: ./scripts/worktree-app.sh up
+
+scripts:
+  # worktree を片付ける前に、その worktree の app と volume を消す
+  archive: |
+    ./scripts/worktree-app.sh down || true

@@ -1,0 +1,17 @@
+# sbxenv.yaml ― AI の作業場所（Docker Sandbox）の定義
+#
+# scripts/setup-sandbox.sh が読む。手で作る場合は、このフォルダで `sbx env create`。
+# Docker の仕様上 sbx env は試験的な機能なので、動かないときは README の「sbx env が使えないとき」を見る。
+#
+# ここに lifecycle（ホストPCで動くコマンド）は書かない。
+# このファイルはリポジトリに入っていて AI も変更を提案できるので、差分に出たら必ず読む。
+schemaVersion: "1"
+name: orca        # Orca からの接続先は orca.sbx になる
+agent: copilot
+
+# workspace は書かない：手元のフォルダを mount しない Sandbox になり、AI から手元のソースは見えない
+
+sandboxOptions:
+  cpus: 4
+  memory: 8g      # 省略するとホストのメモリの半分が上限になる
+  skills: "off"   # 手元の共有スキルも見せない

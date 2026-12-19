@@ -1,0 +1,9 @@
+// .devcontainer/devcontainer.json
+// VS Code は app コンテナ（人間の場所）に入る。AI の場所（Docker Sandbox）には入らない
+{
+  "name": "backend-api",
+  "dockerComposeFile": "../compose.yaml",
+  "service": "app",
+  "workspaceFolder": "/home/node/backend-api",
+  "shutdownAction": "none"
+}

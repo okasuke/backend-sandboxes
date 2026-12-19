@@ -1,0 +1,23 @@
+# compose.sandbox.yaml（Sandbox の中だけで使う。compose.yaml に重ねる）
+#
+# 直接は使わず、scripts/worktree-app.sh に --docker を付けたときに使う。
+# - worktree ごとにポートを変え、複数のエージェントが同時に app を起動できるようにする
+# - Sandbox が信頼している証明書（sbx のプロキシ、CA）を、中のコンテナの Node.js にも渡す
+services:
+  app:
+    # Dockerfile の中身ごとに1つのイメージを作り、同じ中身の worktree で使い回す
+    image: "backend-api-dev:${IMAGE_TAG:-local}"
+    # compose.yaml の 8080 を置き換える（!override がないと両方のポートを使おうとしてぶつかる）
+    ports: !override
+      - "127.0.0.1:${APP_PORT:?scripts/worktree-app.sh から起動してください}:3000"
+    environment:
+      - NODE_EXTRA_CA_CERTS=/run/sandbox-ca.crt
+    volumes:
+      - /etc/ssl/certs/ca-certificates.crt:/run/sandbox-ca.crt:ro
+      # npm のキャッシュは全 worktree で共有する。external なので down -v でも消えない
+      - shared_npm_cache:/home/node/.npm
+
+volumes:
+  shared_npm_cache:
+    external: true
+    name: sandbox_shared_npm_cache
