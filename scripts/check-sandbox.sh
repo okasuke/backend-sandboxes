@@ -18,7 +18,7 @@ fi
 ok "SSH で入れる"
 
 # --- 動くために要るもの ---
-for c in git gh copilot docker; do
+for c in git gh copilot docker node npm; do
   if in_sbx "command -v $c >/dev/null"; then ok "$c がある"; else bad "$c が見つからない"; fi
 done
 if in_sbx 'docker compose version >/dev/null && docker info >/dev/null'; then
