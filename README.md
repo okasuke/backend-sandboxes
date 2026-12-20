@@ -2,8 +2,8 @@
 
 Hono で `Hello World!` を返すアプリ（`backend-api`）を、次の分担で開発する環境です。
 
-- **人間**：VS Code から、手元の app コンテナに入る
-- **AI**：Orca から SSH で、Docker Sandbox（専用の VM）に入る
+- **AI**：Docker Sandbox（専用の VM）の中で、worktree ごとにコードを書く
+- **人間**：Orca から SSH でつなぎ、指示、動作確認、レビューをする。手元で書きたいときだけ、app コンテナ（任意）を使う
 
 アプリ、`compose.yaml` のサービス定義、本番イメージの中身は `backend-api` のときと同じです。
 
@@ -22,9 +22,12 @@ Hono で `Hello World!` を返すアプリ（`backend-api`）を、次の分担�
 
 ## 準備
 
+一度作った環境をやり直す場合は、「最初からやり直す」を見てください。
+
 ### 1. 入れるもの
 
-Docker Desktop など（app コンテナ用）、VS Code と Dev Containers 拡張、[Orca](https://github.com/stablyai/orca)、`sbx` を入れます。
+[Orca](https://github.com/stablyai/orca) と `sbx` を入れます。
+手元の app コンテナも使うなら、Docker Desktop など、VS Code と Dev Containers 拡張も入れます（任意）。
 
 ```bash
 # macOS 14 以降（Apple silicon）
@@ -46,7 +49,37 @@ sbx daemon restart
 
 `scripts/` は bash のスクリプトです。Windows では Git Bash などで実行します。
 
-### 2. GitHub のトークン
+### 2. コードを GitHub に置く
+
+[github.com/new](https://github.com/new) で `backend-sandboxes` リポジトリを、README などを追加せずに作ります。
+
+public リポジトリでは、コミットの名前とメールアドレスも公開されます。会社のアドレスなどを出したくないときは、
+[GitHub のメール設定](https://github.com/settings/emails)にある `...@users.noreply.github.com` を、このフォルダだけに設定します。
+
+```bash
+git init -b main
+git config user.name "<名前>"
+git config user.email "<メール>"
+```
+
+Sandbox からは手元のファイルが見えないので、GitHub を通して渡します。
+
+```bash
+ls -A                # .gitignore と .devcontainer があることを確認
+git add . && git commit -m "init"
+git remote add origin https://github.com/<あなたのアカウント>/backend-sandboxes.git
+git push -u origin main
+```
+
+push できたら、GitHub 側で次を設定します。
+
+- main を Rulesets で守る（PR 必須、force push と削除の禁止）。**Bypass list は空にする**。
+  承認してくれる人がいれば承認数を1以上に、一人で使うなら0にする（自分の PR は自分で承認できない）
+- PR や作業ブランチで動く CI に、AWS の認証情報や本番の Secrets を渡さない
+- public リポジトリなら、AI が push した内容は作業ブランチでもすぐ公開される。秘密の情報を入れない
+- 個人プランの Copilot なら、`https://github.com/settings/copilot/features` で学習への利用の設定を確かめる
+
+### 3. GitHub のトークン
 
 [fine-grained token](https://github.com/settings/personal-access-tokens/new) を2つ作ります。
 トークンの値は Sandbox の中に入らず、外のプロキシが通信に付けます。
@@ -61,42 +94,25 @@ sbx daemon restart
 
 **Workflows は付けません**。期限は30日など短めにします。
 
-GitHub 側では、次を設定しておきます。
-
-- main を Rulesets で守る（直接 push と force push の禁止、PR 必須、承認1人以上）。**Bypass list に自分のロールを入れない**
-- PR や作業ブランチで動く CI に、AWS の認証情報や本番の Secrets を渡さない
-- public リポジトリなら、AI が push した内容は作業ブランチでもすぐ公開される。秘密の情報を入れない
-- 個人プランの Copilot なら、`https://github.com/settings/copilot/features` で学習への利用の設定を確かめる
-
-### 3. コードを GitHub に置く
-
-public リポジトリでは、コミットの名前とメールアドレスも公開されます。会社のアドレスなどを出したくないときは、
-[GitHub のメール設定](https://github.com/settings/emails)にある `...@users.noreply.github.com` を、このフォルダだけに設定します。
-
-```bash
-git init -b main
-git config user.name "<名前>"
-git config user.email "<メール>"
-```
-
-Sandbox からは手元のファイルが見えないので、GitHub を通して渡します。
-
-```bash
-git add . && git commit -m "init"
-git remote add origin git@github.com:<あなたのアカウント>/backend-sandboxes.git
-git push -u origin main
-```
-
 ### 4. Sandbox を作る
 
 ```bash
 ./scripts/setup-sandbox.sh
 ```
 
-作成の計画が表示されるので、読んで承認します。
+手元の Mac で実行します。コミットに使う名前とメールを確かめたあと、作成の計画が表示されるので、読んで承認します。
+Node.js も、`Dockerfile` と同じバージョンがここで入ります。
 トークンは `github`、`copilot` の順に2回聞かれます。最後の点検に `NG` が出たら、右に書かれた対処をして `./scripts/check-sandbox.sh` で確かめます。
 
+最後に Copilot CLI を確かめます。
+
+```bash
+ssh orca.sbx 'copilot -p "こんにちはとだけ返して"'
+```
+
 ### 5. Sandbox にコードを入れる
+
+`ssh orca.sbx` のあとは、Sandbox の中で実行します。
 
 ```bash
 ssh orca.sbx
@@ -115,6 +131,8 @@ exit
    （Port は既定のまま、Identity file は空。設定ファイルからの選択肢には出ないので手で入力する）
 2. **Test** で確かめて **Save**
 3. `/home/agent/workspace/backend-sandboxes` をリポジトリとして追加する
+
+worktree を作るときは、**Run on を Local にしないでください**。AI が Sandbox の外、手元の PC で直接動きます。
 
 ## 毎日の使い方
 
@@ -200,6 +218,7 @@ sbx exec orca -- sudo update-ca-certificates
 | `sbx env` が使えない、`sbxenv.yaml` が読めない | `sbx` を更新する。`sbx env` は試験的な機能なので、だめなら `sbx create --name orca --cpus 4 --memory 8g --skills off copilot` で作り、`setup-sandbox.sh` を実行する |
 | 通信が止まる | `sbx policy log orca` で宛先を見て、必要なら `sbx policy allow network --sandbox orca "<ホスト名>"` |
 | Copilot が `Authorization header is badly formatted` や 401 になる | `sbx secret set copilot --sandbox orca` で `orca-copilot` を登録する。`sbx policy log orca` で `api.*.githubcopilot.com` が `forward` になれば認証が付いている。`/login` は使わない |
+| Copilot が `Personal Access Tokens are not supported for this endpoint` になる | 2つのトークンを入れ違えている。`copilot` に `orca-copilot`、`github` に `orca-sandbox` を登録し直す |
 | 作成が `412 ... policy has not been initialized` で止まる | `sbx policy init balanced` |
 | `Sandbox に Node.js がありません` と出る、バージョンが違うと警告が出る | worktree のターミナルで `./scripts/install-node.sh` |
 | gh が認証されない | `sbx secret set github --sandbox orca` で登録し直す。Sandbox の中で `gh auth login` はしない |
@@ -207,13 +226,32 @@ sbx exec orca -- sudo update-ca-certificates
 | Orca のターミナルが開かない | `sbx exec orca -- sudo apt-get update` のあと `sbx exec orca -- sudo DEBIAN_FRONTEND=noninteractive apt-get install -y build-essential python3` |
 | Orca に AI が作った worktree が出ない | Non-Orca worktrees の **Show** を押す |
 
+## 最初からやり直す
+
+作り直すのは Sandbox だけで足ります。`sbx` の設定、GitHub のリポジトリ、Rulesets、Orca の接続先はそのまま使えます。
+
+**Sandbox を消すと、push していない worktree、コミット、Copilot の履歴も消えます。** 残したいものは先に push します。
+
+```bash
+# 手元の PC で
+git switch main && git pull     # Sandbox は main から clone するので、先に最新にする
+sbx stop orca
+sbx rm orca
+./scripts/setup-sandbox.sh
+```
+
+`sbx` に登録したトークンは Sandbox と一緒に消えるので、2つとも貼り付け直します。値が分からなければ、
+[トークンの一覧](https://github.com/settings/personal-access-tokens)で **Regenerate token** を押すと新しい値が出ます。
+
+そのあと、準備の手順 5 から続けます。Orca の接続先は残っているので、接続し直し、古い worktree の表示が残っていれば消します。
+
 ## 片付ける
 
 Sandbox を消すと、中の clone と push していない作業も消えます。先に push してください。
 
 ```bash
 sbx stop orca                        # 止めるだけ。次につなぐと自動で起動する
-sbx env rm --name orca sbxenv.yaml   # 消す。CA を使った場合は sbxenv.internal-ca.yaml も後ろに付ける
+sbx env rm --name orca sbxenv.yaml   # 登録したトークンごと消す。CA を使った場合は sbxenv.internal-ca.yaml も後ろに付ける
                                      # sbx create で作った場合は sbx rm orca
 ```
 
