@@ -83,7 +83,7 @@ kill_tree() {
 }
 node_prepare() {
   local want have
-  command -v node >/dev/null || die "Sandbox に Node.js がありません。--docker を付けて動かしてください。"
+  command -v node >/dev/null || die "Sandbox に Node.js がありません。./scripts/install-node.sh を実行してください（--docker を付けて動かすこともできます）。"
   want="$(sed -n 's/^FROM node:\([0-9][0-9]*\).*/\1/p' Dockerfile | head -n 1)"
   have="$(node -p 'process.versions.node.split(".")[0]')"
   [ "$want" = "$have" ] ||

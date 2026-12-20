@@ -15,6 +15,7 @@ Hono で `Hello World!` を返すアプリ（`backend-api`）を、次の分担�
 | `orca.yaml` | Orca で worktree を作ると、その worktree の app を起動する |
 | `AGENTS.md` | AI への決まり（確かめ方、PR の出し方、してはいけないこと） |
 | `scripts/setup-sandbox.sh` | 手元で一度だけ実行し、Sandbox を用意する |
+| `scripts/install-node.sh` | Sandbox に `Dockerfile` と同じバージョンの Node.js を入れる（`setup-sandbox.sh` が呼ぶ） |
 | `scripts/check-sandbox.sh` | 手元で実行し、Sandbox が意図どおりかを点検する |
 | `scripts/worktree-app.sh` | Sandbox の中で、worktree ごとに app を動かす（普段は Node.js で直接、`--docker` でコンテナ） |
 | `kits/internal-ca/`、`sbxenv.internal-ca.yaml` | CA を使う環境だけで使う |
@@ -200,6 +201,7 @@ sbx exec orca -- sudo update-ca-certificates
 | 通信が止まる | `sbx policy log orca` で宛先を見て、必要なら `sbx policy allow network --sandbox orca "<ホスト名>"` |
 | Copilot が `Authorization header is badly formatted` や 401 になる | `sbx secret set copilot --sandbox orca` で `orca-copilot` を登録する。`sbx policy log orca` で `api.*.githubcopilot.com` が `forward` になれば認証が付いている。`/login` は使わない |
 | 作成が `412 ... policy has not been initialized` で止まる | `sbx policy init balanced` |
+| `Sandbox に Node.js がありません` と出る、バージョンが違うと警告が出る | worktree のターミナルで `./scripts/install-node.sh` |
 | gh が認証されない | `sbx secret set github --sandbox orca` で登録し直す。Sandbox の中で `gh auth login` はしない |
 | 昨日までつながった SSH が切れる | `sbx login` のあとに `sbx setup ssh` |
 | Orca のターミナルが開かない | `sbx exec orca -- sudo apt-get update` のあと `sbx exec orca -- sudo DEBIAN_FRONTEND=noninteractive apt-get install -y build-essential python3` |
