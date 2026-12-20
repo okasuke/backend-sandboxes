@@ -49,6 +49,10 @@ else
   sbx env create --name "$name" "${files[@]}"
 fi
 
+step "Node.js を入れる（Dockerfile と同じバージョン）"
+node_image="$(sed -n 's/^FROM \(node:[^ ]*\).*/\1/p' Dockerfile | head -n 1)"
+sbx exec -i "$name" -- bash -s -- "$node_image" <scripts/install-node.sh
+
 step "コミットに使う名前とメールを渡す"
 [ -z "$git_name" ]  || sbx exec "$name" -- git config --global user.name "$git_name"
 [ -z "$git_email" ] || sbx exec "$name" -- git config --global user.email "$git_email"
